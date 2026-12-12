@@ -1,0 +1,36 @@
+{
+	"$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"value": "adf-freshcart-orchestrator"
+		},
+		"ls_adls_lake_accountKey": {
+			"value": ""
+		},
+		"ls_azure_sql_password": {
+			"value": ""
+		},
+		"ls_blob_landing_connectionString": {
+			"value": ""
+		},
+		"ls_databricks_accessToken": {
+			"value": ""
+		},
+		"ls_adls_lake_properties_typeProperties_url": {
+			"value": "https://adlsfreshcartlake01.dfs.core.windows.net/"
+		},
+		"ls_azure_sql_properties_typeProperties_server": {
+			"value": "sql-freshcart-srv01.database.windows.net"
+		},
+		"ls_azure_sql_properties_typeProperties_database": {
+			"value": "db_freshcart_analytics"
+		},
+		"ls_azure_sql_properties_typeProperties_userName": {
+			"value": "sqladmin"
+		},
+		"ls_databricks_properties_typeProperties_existingClusterId": {
+			"value": "1212-230600-faoaxf2z"
+		}
+	}
+}
