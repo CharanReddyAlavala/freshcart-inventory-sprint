@@ -1,0 +1,16 @@
+{
+	"name": "adf-freshcart-orchestrator",
+	"properties": {
+		"trustModeClaimForMi": {
+			"value": "Disabled",
+			"editable": true,
+			"isExplicitlySet": false
+		}
+	},
+	"location": "centralindia",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "3931311c-fc77-4367-9b6f-1171a322c083",
+		"tenantId": "b4a7fee1-bee3-42fa-804e-30b6cb863bd4"
+	}
+}
