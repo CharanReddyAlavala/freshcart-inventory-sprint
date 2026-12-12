@@ -1,0 +1,45 @@
+{
+	"name": "ds_sql_stg_replenishment",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_azure_sql",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "AzureSqlTable",
+		"schema": [
+			{
+				"name": "product_id",
+				"type": "varchar"
+			},
+			{
+				"name": "warehouse",
+				"type": "varchar"
+			},
+			{
+				"name": "available_stock",
+				"type": "int",
+				"precision": 10
+			},
+			{
+				"name": "reorder_level",
+				"type": "int",
+				"precision": 10
+			},
+			{
+				"name": "reorder_quantity",
+				"type": "int",
+				"precision": 10
+			},
+			{
+				"name": "updated_at",
+				"type": "datetime2",
+				"scale": 7
+			}
+		],
+		"typeProperties": {
+			"schema": "dbo",
+			"table": "InventoryReplenishment"
+		}
+	}
+}

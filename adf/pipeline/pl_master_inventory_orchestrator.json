@@ -1,0 +1,349 @@
+{
+	"name": "pl_master_inventory_orchestrator",
+	"properties": {
+		"activities": [
+			{
+				"name": "act_ingest_bronze",
+				"type": "ExecutePipeline",
+				"dependsOn": [],
+				"policy": {
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"pipeline": {
+						"referenceName": "pl_ingest_landing_to_bronze",
+						"type": "PipelineReference"
+					},
+					"waitOnCompletion": true
+				}
+			},
+			{
+				"name": "act_silver_transform",
+				"type": "DatabricksNotebook",
+				"dependsOn": [
+					{
+						"activity": "act_ingest_bronze",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"notebookPath": "/Users/adey.siddhardha@capgemini.com/freshcart-inventory-sprint/notebooks/silver_transformations",
+					"baseParameters": {
+						"p_storage_account": {
+							"value": "adlsfreshcartlake01",
+							"type": "Expression"
+						},
+						"p_run_date": {
+							"value": "@pipeline().parameters.p_rundate",
+							"type": "Expression"
+						}
+					}
+				},
+				"linkedServiceName": {
+					"referenceName": "ls_databricks",
+					"type": "LinkedServiceReference"
+				}
+			},
+			{
+				"name": "act_gold_transform",
+				"type": "DatabricksNotebook",
+				"dependsOn": [
+					{
+						"activity": "act_silver_transform",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"notebookPath": "/Users/sowmya.k.sowmya@capgemini.com/freshcart-inventory-sprint/notebooks/gold_transformations",
+					"baseParameters": {
+						"p_storage_account": {
+							"value": "adlsfreshcartlake01",
+							"type": "Expression"
+						},
+						"p_run_date": {
+							"value": "@pipeline().parameters.p_rundate",
+							"type": "Expression"
+						}
+					}
+				},
+				"linkedServiceName": {
+					"referenceName": "ls_databricks",
+					"type": "LinkedServiceReference"
+				}
+			},
+			{
+				"name": "act_copy_gold_to_sql",
+				"type": "Copy",
+				"dependsOn": [
+					{
+						"activity": "act_gold_transform",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "DelimitedTextSource",
+						"storeSettings": {
+							"type": "AzureBlobFSReadSettings",
+							"recursive": true,
+							"wildcardFolderPath": "sql_export/replenishment",
+							"wildcardFileName": "*.csv",
+							"enablePartitionDiscovery": false
+						},
+						"formatSettings": {
+							"type": "DelimitedTextReadSettings"
+						}
+					},
+					"sink": {
+						"type": "AzureSqlSink",
+						"preCopyScript": "TRUNCATE TABLE dbo.Stg_InventoryReplenishment",
+						"writeBehavior": "insert",
+						"sqlWriterUseTableLock": false,
+						"disableMetricsCollection": false
+					},
+					"enableStaging": false,
+					"translator": {
+						"type": "TabularTranslator",
+						"typeConversion": true,
+						"typeConversionSettings": {
+							"allowDataTruncation": true,
+							"treatBooleanAsNumber": false
+						}
+					}
+				},
+				"inputs": [
+					{
+						"referenceName": "ds_gold_replenishment_csv",
+						"type": "DatasetReference"
+					}
+				],
+				"outputs": [
+					{
+						"referenceName": "ds_sql_stg_replenishment",
+						"type": "DatasetReference"
+					}
+				]
+			},
+			{
+				"name": "act_merge_sql",
+				"type": "SqlServerStoredProcedure",
+				"dependsOn": [
+					{
+						"activity": "act_copy_gold_to_sql",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"storedProcedureName": "[dbo].[sp_MergeInventoryReplenishment]"
+				},
+				"linkedServiceName": {
+					"referenceName": "ls_azure_sql",
+					"type": "LinkedServiceReference"
+				}
+			},
+			{
+				"name": "act_log_success",
+				"type": "SqlServerStoredProcedure",
+				"dependsOn": [
+					{
+						"activity": "act_merge_sql",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"storedProcedureName": "[dbo].[sp_LogPipelineAudit]",
+					"storedProcedureParameters": {
+						"error_message": {
+							"value": "None",
+							"type": "String"
+						},
+						"pipeline_name": {
+							"value": {
+								"value": "@pipeline().Pipeline",
+								"type": "Expression"
+							},
+							"type": "String"
+						},
+						"pipeline_run_id": {
+							"value": {
+								"value": "@pipeline().RunId",
+								"type": "Expression"
+							},
+							"type": "String"
+						},
+						"records_processed": {
+							"value": {
+								"value": "@int(json(activity('act_gold_transform').output.runOutput).records_processed)",
+								"type": "Expression"
+							},
+							"type": "Int32"
+						},
+						"records_rejected": {
+							"value": {
+								"value": "@int(json(activity('act_gold_transform').output.runOutput).records_rejected)",
+								"type": "Expression"
+							},
+							"type": "Int32"
+						},
+						"records_valid": {
+							"value": {
+								"value": "@int(json(activity('act_gold_transform').output.runOutput).records_valid)",
+								"type": "Expression"
+							},
+							"type": "Int32"
+						},
+						"run_date": {
+							"value": {
+								"value": "@pipeline().parameters.p_rundate",
+								"type": "Expression"
+							},
+							"type": "String"
+						},
+						"status": {
+							"value": {
+								"value": "SUCCESS\n",
+								"type": "Expression"
+							},
+							"type": "String"
+						}
+					}
+				},
+				"linkedServiceName": {
+					"referenceName": "ls_azure_sql",
+					"type": "LinkedServiceReference"
+				}
+			},
+			{
+				"name": "act_log_failure",
+				"type": "SqlServerStoredProcedure",
+				"dependsOn": [
+					{
+						"activity": "act_merge_sql",
+						"dependencyConditions": [
+							"Failed"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"storedProcedureName": "[dbo].[sp_LogPipelineAudit]",
+					"storedProcedureParameters": {
+						"error_message": {
+							"value": {
+								"value": "Pipeline failed during execution",
+								"type": "Expression"
+							},
+							"type": "String"
+						},
+						"pipeline_name": {
+							"value": {
+								"value": "@pipeline().Pipeline",
+								"type": "Expression"
+							},
+							"type": "String"
+						},
+						"pipeline_run_id": {
+							"value": {
+								"value": "@pipeline().RunId",
+								"type": "Expression"
+							},
+							"type": "String"
+						},
+						"records_processed": {
+							"value": "0",
+							"type": "Int32"
+						},
+						"records_rejected": {
+							"value": "0",
+							"type": "Int32"
+						},
+						"records_valid": {
+							"value": "0",
+							"type": "Int32"
+						},
+						"run_date": {
+							"value": {
+								"value": "@pipeline().parameters.p_rundate",
+								"type": "Expression"
+							},
+							"type": "String"
+						},
+						"status": {
+							"value": "FAILED",
+							"type": "String"
+						}
+					}
+				},
+				"linkedServiceName": {
+					"referenceName": "ls_azure_sql",
+					"type": "LinkedServiceReference"
+				}
+			}
+		],
+		"parameters": {
+			"p_rundate": {
+				"type": "string",
+				"defaultValue": "ALL"
+			}
+		},
+		"annotations": []
+	}
+}

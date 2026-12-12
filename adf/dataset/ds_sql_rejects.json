@@ -1,0 +1,56 @@
+{
+	"name": "ds_sql_rejects",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_azure_sql",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "AzureSqlTable",
+		"schema": [
+			{
+				"name": "reject_id",
+				"type": "int",
+				"precision": 10
+			},
+			{
+				"name": "run_date",
+				"type": "varchar"
+			},
+			{
+				"name": "source_dataset",
+				"type": "varchar"
+			},
+			{
+				"name": "product_id",
+				"type": "varchar"
+			},
+			{
+				"name": "warehouse",
+				"type": "varchar"
+			},
+			{
+				"name": "available_stock",
+				"type": "int",
+				"precision": 10
+			},
+			{
+				"name": "reject_reason",
+				"type": "varchar"
+			},
+			{
+				"name": "raw_payload",
+				"type": "nvarchar"
+			},
+			{
+				"name": "rejected_at",
+				"type": "datetime2",
+				"scale": 7
+			}
+		],
+		"typeProperties": {
+			"schema": "dbo",
+			"table": "InventoryRejects"
+		}
+	}
+}
