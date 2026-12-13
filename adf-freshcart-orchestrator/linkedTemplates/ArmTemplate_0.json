@@ -254,7 +254,6 @@
 				"typeProperties": {
 					"location": {
 						"type": "AzureBlobFSLocation",
-						"folderPath": "sql_export/replenishment",
 						"fileSystem": "gold"
 					},
 					"columnDelimiter": ",",
