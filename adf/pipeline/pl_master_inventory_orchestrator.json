@@ -117,8 +117,14 @@
 						"storeSettings": {
 							"type": "AzureBlobFSReadSettings",
 							"recursive": true,
-							"wildcardFolderPath": "sql_export/replenishment",
-							"wildcardFileName": "*.csv",
+							"wildcardFolderPath": {
+								"value": "sql_export/replenishment",
+								"type": "Expression"
+							},
+							"wildcardFileName": {
+								"value": "*.csv\n",
+								"type": "Expression"
+							},
 							"enablePartitionDiscovery": false
 						},
 						"formatSettings": {
@@ -128,7 +134,7 @@
 					"sink": {
 						"type": "AzureSqlSink",
 						"preCopyScript": {
-							"value": "TRUNCATE TABLE dbo.Stg_InventoryReplenishment",
+							"value": "TRUNCATE TABLE dbo.InventoryReplenishment;",
 							"type": "Expression"
 						},
 						"writeBehavior": "insert",
