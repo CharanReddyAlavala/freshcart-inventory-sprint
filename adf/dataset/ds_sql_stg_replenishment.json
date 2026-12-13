@@ -39,7 +39,7 @@
 		],
 		"typeProperties": {
 			"schema": "dbo",
-			"table": "InventoryReplenishment"
+			"table": "Stg_InventoryReplenishment"
 		}
 	}
 }
